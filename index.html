@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rifa Natalina</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #1a472a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            color: #fff;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #e8f5e9;
+            text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            z-index: 1000;
+        }
+
+        .connection-status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .connection-status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .vendor-btn, .report-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .report-btn {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+            display: none;
+        }
+
+        .report-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(33, 150, 243, 0.4);
+        }
+
+        .report-btn.show {
+            display: block;
+        }
+
+        .vendor-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .vendor-btn.active {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-available .stat-value {
+            color: #4caf50;
+        }
+
+        .stat-sold .stat-value {
+            color: #f44336;
+        }
+
+        .stat-negotiation .stat-value {
+            color: #ff9800;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .modal-content input:focus {
+            outline: none;
+            border-color: #4caf50;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            min-width: 100px;
+        }
+
+        .btn-confirm {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-confirm:hover {
+            background: #45a049;
+        }
+
+        .btn-cancel {
+            background: #ddd;
+            color: #333;
+        }
+
+        .btn-cancel:hover {
+            background: #ccc;
+        }
+
+        .btn-delete {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #da190b;
+        }
+
+        .grid-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.6s ease;
+        }
+
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .number-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .number-item.available {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .number-item.available:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .number-item.sold {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+            color: white;
+            cursor: not-allowed;
+        }
+
+        .number-item.sold.has-info::after {
+            content: "👤";
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 0.8em;
+            background: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .number-item.negotiation {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+        }
+
+        .number-item.negotiation:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4);
+        }
+
+        .vendor-controls {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            animation: slideUp 0.3s ease;
+        }
+
+        .vendor-controls.show {
+            display: block;
+        }
+
+        .vendor-controls h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .vendor-controls button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .vendor-controls button:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn-mark-sold {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-mark-sold:hover {
+            background: #da190b;
+        }
+
+        .btn-mark-available {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-mark-available:hover {
+            background: #45a049;
+        }
+
+        .btn-logout {
+            background: #999;
+            color: white;
+        }
+
+        .btn-logout:hover {
+            background: #777;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+        }
+
+        .legend-color.available {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+
+        .legend-color.sold {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+        }
+
+        .legend-color.negotiation {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: none;
+            z-index: 500;
+        }
+
+        .logout-btn.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .numbers-grid {
+                grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+                gap: 8px;
+            }
+
+            .vendor-controls {
+                bottom: 20px;
+                right: 20px;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 30% auto;
+            }
+        }
+
+        .success-message {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4caf50;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1001;
+            animation: slideDown 0.3s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .context-menu {
+            display: none;
+            position: fixed;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 2000;
+            min-width: 150px;
+        }
+
+        .context-menu.show {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #eee;
+        }
+
+        .context-menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .context-menu-item:hover {
+            background: #f5f5f5;
+        }
+
+        .info-display {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4caf50;
+        }
+
+        .info-display p {
+            margin: 5px 0;
+            color: #333;
+        }
+
+        .info-display strong {
+            color: #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status disconnected" id="connectionStatus">
+        ⚫ Conectando...
+    </div>
+
+    <button class="logout-btn" id="logoutBtn">Sair</button>
+
+    <div class="container">
+        <div class="header">
+            <h1>🎄 Rifa Natalina! 🎁</h1>
+            <p>Números de 1 a 200 - Boa sorte!</p>
+        </div>
+
+        <div class="controls">
+            <button class="vendor-btn" id="vendorBtn">👨‍💼 Vendedor</button>
+            <button class="report-btn" id="reportBtn">📊 Gerar Relatório</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card stat-available">
+                <h3>Disponíveis</h3>
+                <div class="stat-value" id="availableCount">200</div>
+            </div>
+            <div class="stat-card stat-negotiation">
+                <h3>Em Negociação</h3>
+                <div class="stat-value" id="negotiationCount">0</div>
+            </div>
+            <div class="stat-card stat-sold">
+                <h3>Vendidos</h3>
+                <div class="stat-value" id="soldCount">0</div>
+            </div>
+        </div>
+
+        <div class="grid-container">
+            <div class="numbers-grid" id="numbersGrid"></div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color available"></div>
+                    <span>Disponível</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color negotiation"></div>
+                    <span>Em Negociação</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color sold"></div>
+                    <span>Vendido</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de autenticação -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <h2>Acesso de Vendedor</h2>
+            <input type="password" id="passwordInput" placeholder="Digite a senha" />
+            <div class="modal-buttons">
+                <button class="btn-confirm" onclick="checkPassword()">Entrar</button>
+                <button class="btn-cancel" onclick="closeAuthModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de ação do número -->
+    <div id="actionModal" class="modal">
+        <div class="modal-content">
+            <h2>Número <span id="selectedNumber">0</span></h2>
+            <div class="modal-buttons">
+                <button class="btn-mark-sold" onclick="markAsSold()">Marcar como Vendido</button>
+                <button class="btn-mark-available" onclick="markAsAvailable()">Voltar para Disponível</button>
+                <button class="btn-cancel" onclick="closeActionModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de informações de venda -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <h2>Número <span id="infoNumber">0</span></h2>
+            <div id="infoDisplay"></div>
+            <input type="text" id="buyerName" placeholder="Nome do comprador" />
+            <input type="tel" id="buyerPhone" placeholder="Telefone (XX) 9XXXX-XXXX" />
+            <div class="modal-buttons">
+                <button class="btn-confirm" onclick="saveInfo()">Salvar Informações</button>
+                <button class="btn-cancel" onclick="closeInfoModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para voltar número vendido -->
+    <div id="soldActionModal" class="modal">
+        <div class="modal-content">
+            <h2>Número <span id="soldSelectedNumber">0</span></h2>
+            <div id="soldInfoDisplay"></div>
+            <div class="modal-buttons">
+                <button class="btn-mark-available" onclick="markSoldAsAvailable()">Voltar para Disponível</button>
+                <button class="btn-cancel" onclick="closeSoldActionModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="success-message" id="successMessage"></div>
+
+    <div class="vendor-controls" id="vendorControls">
+        <h3>Modo Vendedor Ativo</h3>
+        <p style="font-size: 0.9em; color: #666; margin-bottom: 15px;">Clique em um número para marcar como em negociação. Clique novamente para vender ou cancelar. Clique com botão direito em um vendido para ver/editar informações.</p>
+    </div>
+
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="openSoldInfo()">ℹ️ Informações</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+
+    <script>
+        // Configuração WebSocket
+        const VENDOR_PASSWORD = 'CasamentoJT';
+        let isVendor = false;
+        let selectedNumber = null;
+        let contextMenuNumber = null;
+        let ws = null;
+        let rifaData = {};
+
+        // Conectar ao WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('Conectado ao servidor WebSocket');
+                updateConnectionStatus(true);
+                showMessage('Conectado ao servidor!');
+            };
+            
+            ws.onmessage = (event) => {
+                try {
+                    const parsed = JSON.parse(event.data);
+                    handleWebSocketMessage(parsed);
+                } catch (error) {
+                    console.error('Erro ao processar mensagem WebSocket:', error);
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error('Erro WebSocket:', error);
+                updateConnectionStatus(false);
+            };
+            
+            ws.onclose = () => {
+                console.log('Desconectado do servidor');
+                updateConnectionStatus(false);
+                // Tentar reconectar a cada 3 segundos
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        // Atualizar status de conexão
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            if (connected) {
+                status.textContent = '🟢 Conectado';
+                status.className = 'connection-status connected';
+            } else {
+                status.textContent = '🔴 Desconectado';
+                status.className = 'connection-status disconnected';
+            }
+        }
+
+        // Processar mensagens do WebSocket
+        function handleWebSocketMessage(message) {
+            const { action, data } = message;
+            
+            switch (action) {
+                case 'init':
+                    // Dados iniciais
+                    rifaData = data;
+                    updateGrid();
+                    updateStats();
+                    break;
+                
+                case 'numberUpdated':
+                    // Atualizar número específico
+                    rifaData[data.number] = data.itemData;
+                    updateGrid();
+                    updateStats();
+                    break;
+            }
+        }
+
+        // Enviar mensagem ao servidor
+        function sendWebSocketMessage(action, data) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action, data }));
+            } else {
+                console.error('WebSocket não está conectado');
+                showMessage('Erro: Desconectado do servidor!');
+            }
+        }
+
+        // Renderizar grid
+        function updateGrid() {
+            const grid = document.getElementById('numbersGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 200; i++) {
+                const div = document.createElement('div');
+                const itemData = rifaData[i];
+                const status = itemData ? itemData.status : 'available';
+                
+                div.className = `number-item ${status}`;
+                
+                // Adicionar indicador de informações
+                if (status === 'sold' && itemData && itemData.buyerInfo) {
+                    div.classList.add('has-info');
+                }
+                
+                div.textContent = i;
+                div.onclick = (e) => handleNumberClick(i, e);
+                div.oncontextmenu = (e) => handleRightClick(i, e);
+                grid.appendChild(div);
+            }
+        }
+
+        // Atualizar estatísticas
+        function updateStats() {
+            const available = Object.values(rifaData).filter(d => d && d.status === 'available').length;
+            const negotiation = Object.values(rifaData).filter(d => d && d.status === 'negotiation').length;
+            const sold = Object.values(rifaData).filter(d => d && d.status === 'sold').length;
+
+            document.getElementById('availableCount').textContent = available;
+            document.getElementById('negotiationCount').textContent = negotiation;
+            document.getElementById('soldCount').textContent = sold;
+        }
+
+        // Clique em número
+        function handleNumberClick(number, e) {
+            const itemData = rifaData[number];
+            const status = itemData ? itemData.status : 'available';
+
+            if (!isVendor) {
+                return;
+            }
+
+            if (status === 'available') {
+                sendWebSocketMessage('markNegotiation', { number });
+                showMessage('Número marcado como em negociação!');
+            } else if (status === 'negotiation') {
+                selectedNumber = number;
+                document.getElementById('selectedNumber').textContent = number;
+                document.getElementById('actionModal').style.display = 'block';
+            }
+        }
+
+        // Clique direito em número
+        function handleRightClick(number, e) {
+            e.preventDefault();
+            
+            if (!isVendor) {
+                return;
+            }
+
+            const itemData = rifaData[number];
+            const status = itemData ? itemData.status : 'available';
+
+            if (status === 'sold') {
+                contextMenuNumber = number;
+                const menu = document.getElementById('contextMenu');
+                menu.style.left = e.pageX + 'px';
+                menu.style.top = e.pageY + 'px';
+                menu.classList.add('show');
+            }
+        }
+
+        // Abrir informações de venda
+        function openSoldInfo() {
+            const menu = document.getElementById('contextMenu');
+            menu.classList.remove('show');
+
+            if (!contextMenuNumber) return;
+
+            const itemData = rifaData[contextMenuNumber];
+            
+            document.getElementById('soldSelectedNumber').textContent = contextMenuNumber;
+            
+            const infoDisplay = document.getElementById('soldInfoDisplay');
+            if (itemData && itemData.buyerInfo) {
+                infoDisplay.innerHTML = `
+                    <div class="info-display">
+                        <p><strong>Nome:</strong> ${itemData.buyerInfo.name}</p>
+                        <p><strong>Telefone:</strong> ${itemData.buyerInfo.phone}</p>
+                    </div>
+                `;
+            } else {
+                infoDisplay.innerHTML = '<p style="color: #999;">Nenhuma informação registrada</p>';
+            }
+            
+            document.getElementById('soldActionModal').style.display = 'block';
+        }
+
+        // Marcar como vendido
+        function markAsSold() {
+            const data = rifaData[selectedNumber];
+            if (data) {
+                data.status = 'sold';
+                sendWebSocketMessage('markSold', { number: selectedNumber, buyerInfo: null });
+            }
+            closeActionModal();
+            
+            // Abrir modal para adicionar informações
+            document.getElementById('infoNumber').textContent = selectedNumber;
+            document.getElementById('buyerName').value = '';
+            document.getElementById('buyerPhone').value = '';
+            document.getElementById('infoDisplay').innerHTML = '';
+            document.getElementById('infoModal').style.display = 'block';
+        }
+
+        // Salvar informações do comprador
+        function saveInfo() {
+            const name = document.getElementById('buyerName').value.trim();
+            const phone = document.getElementById('buyerPhone').value.trim();
+
+            if (!name || !phone) {
+                showMessage('Por favor, preencha nome e telefone!');
+                return;
+            }
+
+            sendWebSocketMessage('saveBuyerInfo', {
+                number: selectedNumber,
+                buyerInfo: { name, phone }
+            });
+            
+            closeInfoModal();
+            showMessage(`Número ${selectedNumber} vendido para ${name}!`);
+        }
+
+        // Marcar como disponível (de um número vendido)
+        function markSoldAsAvailable() {
+            sendWebSocketMessage('markAvailable', { number: contextMenuNumber });
+            closeSoldActionModal();
+            showMessage(`Número ${contextMenuNumber} voltou para disponível!`);
+        }
+
+        // Marcar como disponível (de um número em negociação)
+        function markAsAvailable() {
+            sendWebSocketMessage('markAvailable', { number: selectedNumber });
+            closeActionModal();
+            showMessage(`Número ${selectedNumber} voltou para disponível!`);
+        }
+
+        // Gerar relatório em Excel
+        function generateReport() {
+            const reportData = [];
+
+            // Adicionar cabeçalho
+            reportData.push(['Número', 'Status', 'Nome do Comprador', 'Telefone']);
+
+            // Adicionar dados
+            for (let i = 1; i <= 200; i++) {
+                const itemData = rifaData[i];
+                const status = itemData ? itemData.status : 'available';
+                const statusLabel = {
+                    'available': 'Disponível',
+                    'negotiation': 'Em Negociação',
+                    'sold': 'Vendido'
+                }[status];
+
+                const name = itemData && itemData.buyerInfo ? itemData.buyerInfo.name : '';
+                const phone = itemData && itemData.buyerInfo ? itemData.buyerInfo.phone : '';
+
+                reportData.push([i, statusLabel, name, phone]);
+            }
+
+            // Criar workbook
+            const ws = XLSX.utils.aoa_to_sheet(reportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rifa Natalina');
+
+            // Ajustar largura das colunas
+            ws['!cols'] = [
+                { wch: 10 },  // Número
+                { wch: 15 },  // Status
+                { wch: 25 },  // Nome
+                { wch: 20 }   // Telefone
+            ];
+
+            // Salvar arquivo
+            const fileName = `Rifa_Natalina_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+
+            showMessage('Relatório gerado com sucesso!');
+        }
+
+        // Mostrar mensagem
+        function showMessage(text) {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = text;
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 3000);
+        }
+
+        // Verificar senha
+        function checkPassword() {
+            const password = document.getElementById('passwordInput').value;
+            if (password === VENDOR_PASSWORD) {
+                isVendor = true;
+                document.getElementById('authModal').style.display = 'none';
+                document.getElementById('vendorControls').classList.add('show');
+                document.getElementById('logoutBtn').classList.add('show');
+                document.getElementById('reportBtn').classList.add('show');
+                document.getElementById('vendorBtn').classList.add('active');
+                document.getElementById('vendorBtn').textContent = '✓ Vendedor (Logado)';
+                showMessage('Bem-vindo, vendedor!');
+            } else {
+                showMessage('Senha incorreta!');
+                document.getElementById('passwordInput').value = '';
+            }
+        }
+
+        // Fechar modais
+        function closeAuthModal() {
+            document.getElementById('authModal').style.display = 'none';
+            document.getElementById('passwordInput').value = '';
+        }
+
+        function closeActionModal() {
+            document.getElementById('actionModal').style.display = 'none';
+        }
+
+        function closeInfoModal() {
+            document.getElementById('infoModal').style.display = 'none';
+        }
+
+        function closeSoldActionModal() {
+            document.getElementById('soldActionModal').style.display = 'none';
+        }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            isVendor = false;
+            document.getElementById('vendorControls').classList.remove('show');
+            document.getElementById('logoutBtn').classList.remove('show');
+            document.getElementById('reportBtn').classList.remove('show');
+            document.getElementById('vendorBtn').classList.remove('active');
+            document.getElementById('vendorBtn').textContent = '👨‍💼 Vendedor';
+            showMessage('Desconectado com sucesso!');
+        });
+
+        // Botão de vendedor
+        document.getElementById('vendorBtn').addEventListener('click', () => {
+            if (!isVendor) {
+                document.getElementById('authModal').style.display = 'block';
+                document.getElementById('passwordInput').focus();
+            }
+        });
+
+        // Botão de relatório
+        document.getElementById('reportBtn').addEventListener('click', () => {
+            generateReport();
+        });
+
+        // Permitir Enter na senha
+        document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+
+        // Fechar context menu ao clicar fora
+        document.addEventListener('click', () => {
+            document.getElementById('contextMenu').classList.remove('show');
+        });
+
+        // Fechar modais ao clicar fora
+        window.addEventListener('click', (e) => {
+            const authModal = document.getElementById('authModal');
+            const actionModal = document.getElementById('actionModal');
+            const infoModal = document.getElementById('infoModal');
+            const soldActionModal = document.getElementById('soldActionModal');
+            
+            if (e.target === authModal) {
+                closeAuthModal();
+            }
+            if (e.target === actionModal) {
+                closeActionModal();
+            }
+            if (e.target === infoModal) {
+                closeInfoModal();
+            }
+            if (e.target === soldActionModal) {
+                closeSoldActionModal();
+            }
+        });
+
+        // Inicializar
+        connectWebSocket();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,22 @@
+{
+  "name": "rifa-natalina",
+  "version": "2.0.0",
+  "description": "Sistema de gerenciamento de rifa com sincronização em tempo real",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "rifa",
+    "websocket",
+    "realtime"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2"
+  }
+}
+

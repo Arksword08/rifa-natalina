@@ -1,0 +1,7 @@
+node_modules/
+npm-debug.log
+.DS_Store
+*.swp
+*.swo
+rifa_data.json
+
