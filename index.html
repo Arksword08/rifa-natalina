@@ -904,45 +904,15 @@
 
         // Gerar relatório em Excel
         function generateReport() {
-            const reportData = [];
-
-            // Adicionar cabeçalho
-            reportData.push(['Número', 'Status', 'Nome do Comprador', 'Telefone']);
-
-            // Adicionar dados
-            for (let i = 1; i <= 200; i++) {
-                const itemData = rifaData[i];
-                const status = itemData ? itemData.status : 'available';
-                const statusLabel = {
-                    'available': 'Disponível',
-                    'negotiation': 'Em Negociação',
-                    'sold': 'Vendido'
-                }[status];
-
-                const name = itemData && itemData.buyerInfo ? itemData.buyerInfo.name : '';
-                const phone = itemData && itemData.buyerInfo ? itemData.buyerInfo.phone : '';
-
-                reportData.push([i, statusLabel, name, phone]);
-            }
-
-            // Criar workbook
-            const ws = XLSX.utils.aoa_to_sheet(reportData);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Rifa Natalina');
-
-            // Ajustar largura das colunas
-            ws['!cols'] = [
-                { wch: 10 },  // Número
-                { wch: 15 },  // Status
-                { wch: 25 },  // Nome
-                { wch: 20 }   // Telefone
-            ];
-
-            // Salvar arquivo
-            const fileName = `Rifa_Natalina_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.xlsx`;
-            XLSX.writeFile(wb, fileName);
-
-            showMessage('Relatório gerado com sucesso!');
+            // Fazer download do relatório via servidor
+            const link = document.createElement('a');
+            link.href = '/api/download-report';
+            link.download = `Rifa_Natalina_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showMessage('Relatório baixado com sucesso!');
         }
 
         // Mostrar mensagem

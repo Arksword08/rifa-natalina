@@ -3,56 +3,133 @@ const http = require('http');
 const WebSocket = require('ws');
 const path = require('path');
 const fs = require('fs');
+const XLSX = require('xlsx');
+const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
-// Dados da rifa armazenados em memória (sincronizados com arquivo JSON)
+// Dados da rifa armazenados em memória (sincronizados com banco de dados)
 let rifaData = {};
-const DATA_FILE = path.join(__dirname, 'rifa_data.json');
+const DB_FILE = path.join(__dirname, 'rifa_data.db');
 
-// Carregar dados do arquivo
-function loadData() {
-    try {
-        if (fs.existsSync(DATA_FILE)) {
-            const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-            rifaData = JSON.parse(raw);
-        } else {
-            // Inicializar dados
-            rifaData = {};
-            for (let i = 1; i <= 200; i++) {
-                rifaData[i] = {
-                    status: 'available',
-                    buyerInfo: null
-                };
-            }
-            saveData();
-        }
-    } catch (error) {
-        console.error('Erro ao carregar dados:', error);
-        // Inicializar dados padrão
-        rifaData = {};
-        for (let i = 1; i <= 200; i++) {
-            rifaData[i] = {
-                status: 'available',
-                buyerInfo: null
-            };
-        }
+// Inicializar banco de dados SQLite
+const db = new sqlite3.Database(DB_FILE, (err) => {
+    if (err) {
+        console.error('Erro ao conectar ao banco de dados:', err);
+    } else {
+        console.log('✅ Conectado ao banco de dados SQLite');
+        initializeDatabase();
     }
+});
+
+// Inicializar tabela do banco de dados
+function initializeDatabase() {
+    db.run(`
+        CREATE TABLE IF NOT EXISTS rifa_numbers (
+            number INTEGER PRIMARY KEY,
+            status TEXT DEFAULT 'available',
+            buyer_name TEXT,
+            buyer_phone TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    `, (err) => {
+        if (err) {
+            console.error('Erro ao criar tabela:', err);
+        } else {
+            console.log('✅ Tabela de rifa inicializada');
+            loadDataFromDatabase();
+        }
+    });
 }
 
-// Salvar dados em arquivo
-function saveData() {
-    try {
-        fs.writeFileSync(DATA_FILE, JSON.stringify(rifaData, null, 2));
-    } catch (error) {
-        console.error('Erro ao salvar dados:', error);
+// Carregar dados do banco de dados
+function loadDataFromDatabase() {
+    db.all('SELECT * FROM rifa_numbers', (err, rows) => {
+        if (err) {
+            console.error('Erro ao carregar dados:', err);
+            initializeDefaultData();
+            return;
+        }
+
+        // Se não há dados, inicializar com valores padrão
+        if (!rows || rows.length === 0) {
+            console.log('📝 Inicializando 200 números da rifa...');
+            initializeDefaultData();
+        } else {
+            // Carregar dados existentes
+            rifaData = {};
+            rows.forEach(row => {
+                rifaData[row.number] = {
+                    status: row.status,
+                    buyerInfo: row.buyer_name ? {
+                        name: row.buyer_name,
+                        phone: row.buyer_phone
+                    } : null
+                };
+            });
+            console.log(`✅ ${rows.length} números carregados do banco de dados`);
+            broadcastToAllClients('dataLoaded', { count: rows.length });
+        }
+    });
+}
+
+// Inicializar dados padrão
+function initializeDefaultData() {
+    const stmt = db.prepare(`
+        INSERT OR IGNORE INTO rifa_numbers (number, status, buyer_name, buyer_phone)
+        VALUES (?, ?, ?, ?)
+    `);
+
+    for (let i = 1; i <= 200; i++) {
+        stmt.run(i, 'available', null, null);
+        rifaData[i] = {
+            status: 'available',
+            buyerInfo: null
+        };
     }
+
+    stmt.finalize((err) => {
+        if (err) {
+            console.error('Erro ao inicializar dados:', err);
+        } else {
+            console.log('✅ 200 números inicializados no banco de dados');
+        }
+    });
+}
+
+// Salvar dados no banco de dados
+function saveNumberToDatabase(number, status, buyerInfo) {
+    const buyerName = buyerInfo ? buyerInfo.name : null;
+    const buyerPhone = buyerInfo ? buyerInfo.phone : null;
+
+    db.run(
+        `UPDATE rifa_numbers SET status = ?, buyer_name = ?, buyer_phone = ?, updated_at = CURRENT_TIMESTAMP WHERE number = ?`,
+        [status, buyerName, buyerPhone, number],
+        (err) => {
+            if (err) {
+                console.error(`Erro ao salvar número ${number}:`, err);
+            } else {
+                console.log(`✅ Número ${number} salvo no banco de dados`);
+            }
+        }
+    );
 }
 
 // Enviar atualização para todos os clientes conectados
 function broadcastUpdate(action, data) {
+    const message = JSON.stringify({ action, data });
+    wss.clients.forEach(client => {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(message);
+        }
+    });
+}
+
+// Enviar mensagem para todos os clientes
+function broadcastToAllClients(action, data) {
     const message = JSON.stringify({ action, data });
     wss.clients.forEach(client => {
         if (client.readyState === WebSocket.OPEN) {
@@ -74,7 +151,7 @@ app.get('/api/data', (req, res) => {
     res.json(rifaData);
 });
 
-// Rota para gerar relatório
+// Rota para gerar relatório (JSON)
 app.get('/api/report', (req, res) => {
     const reportData = [];
     
@@ -100,6 +177,52 @@ app.get('/api/report', (req, res) => {
     res.json(reportData);
 });
 
+// Rota para download do Excel
+app.get('/api/download-report', (req, res) => {
+    try {
+        const reportData = [];
+        
+        // Cabeçalho
+        reportData.push(['Número', 'Status', 'Nome do Comprador', 'Telefone']);
+        
+        // Dados
+        for (let i = 1; i <= 200; i++) {
+            const itemData = rifaData[i];
+            const status = itemData.status || 'available';
+            const statusLabel = {
+                'available': 'Disponível',
+                'negotiation': 'Em Negociação',
+                'sold': 'Vendido'
+            }[status];
+            
+            const name = itemData.buyerInfo ? itemData.buyerInfo.name : '';
+            const phone = itemData.buyerInfo ? itemData.buyerInfo.phone : '';
+            
+            reportData.push([i, statusLabel, name, phone]);
+        }
+        
+        // Criar workbook
+        const ws = XLSX.utils.aoa_to_sheet(reportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Rifa Natalina');
+        
+        // Gerar buffer
+        const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });
+        
+        // Enviar arquivo
+        const now = new Date();
+        const dateStr = `${now.getDate()}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+        const filename = `Rifa_Natalina_${dateStr}.xlsx`;
+        
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.send(buffer);
+    } catch (error) {
+        console.error('Erro ao gerar Excel:', error);
+        res.status(500).json({ error: 'Erro ao gerar relatório' });
+    }
+});
+
 // Gerenciar conexões WebSocket
 wss.on('connection', (ws) => {
     console.log('Cliente conectado. Total de clientes:', wss.clients.size);
@@ -123,7 +246,7 @@ wss.on('connection', (ws) => {
                     // Atualizar número
                     if (rifaData[data.number]) {
                         rifaData[data.number] = data.itemData;
-                        saveData();
+                        saveNumberToDatabase(data.number, data.itemData.status, data.itemData.buyerInfo);
                         
                         // Notificar todos os clientes
                         broadcastUpdate('numberUpdated', {
@@ -137,7 +260,7 @@ wss.on('connection', (ws) => {
                     // Marcar como em negociação
                     if (rifaData[data.number]) {
                         rifaData[data.number].status = 'negotiation';
-                        saveData();
+                        saveNumberToDatabase(data.number, 'negotiation', null);
                         
                         broadcastUpdate('numberUpdated', {
                             number: data.number,
@@ -151,7 +274,7 @@ wss.on('connection', (ws) => {
                     if (rifaData[data.number]) {
                         rifaData[data.number].status = 'sold';
                         rifaData[data.number].buyerInfo = data.buyerInfo || null;
-                        saveData();
+                        saveNumberToDatabase(data.number, 'sold', data.buyerInfo);
                         
                         broadcastUpdate('numberUpdated', {
                             number: data.number,
@@ -165,7 +288,7 @@ wss.on('connection', (ws) => {
                     if (rifaData[data.number]) {
                         rifaData[data.number].status = 'available';
                         rifaData[data.number].buyerInfo = null;
-                        saveData();
+                        saveNumberToDatabase(data.number, 'available', null);
                         
                         broadcastUpdate('numberUpdated', {
                             number: data.number,
@@ -178,7 +301,7 @@ wss.on('connection', (ws) => {
                     // Salvar informações do comprador
                     if (rifaData[data.number]) {
                         rifaData[data.number].buyerInfo = data.buyerInfo;
-                        saveData();
+                        saveNumberToDatabase(data.number, rifaData[data.number].status, data.buyerInfo);
                         
                         broadcastUpdate('numberUpdated', {
                             number: data.number,
@@ -201,13 +324,24 @@ wss.on('connection', (ws) => {
     });
 });
 
-// Carregar dados ao iniciar
-loadData();
-
 // Iniciar servidor
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor rodando em http://0.0.0.0:${PORT}`);
     console.log(`WebSocket disponível em ws://0.0.0.0:${PORT}`);
+    console.log(`Banco de dados: ${DB_FILE}`);
+});
+
+// Fechar banco de dados ao encerrar
+process.on('SIGINT', () => {
+    console.log('\n📊 Fechando banco de dados...');
+    db.close((err) => {
+        if (err) {
+            console.error('Erro ao fechar banco de dados:', err);
+        } else {
+            console.log('✅ Banco de dados fechado');
+        }
+        process.exit(0);
+    });
 });
 
